@@ -12,9 +12,12 @@ export const en = {
 
   // Studio tabs
   tabContent: 'Content',
+  tabPresets: 'Presets',
   tabShapes: 'Shapes',
   tabColors: 'Colors',
   tabLogo: 'Logo',
+  presetsTitle: '18 Curated Presets',
+  presetsSubtitle: 'Pick a preset to load its style, then tweak shapes, colors, or logo.',
 
   // Payload types
   payloadType: 'Payload Type',
@@ -62,6 +65,9 @@ export const en = {
 
   // Shapes
   moduleShape: 'Body Modules',
+  moduleSize: 'Module Size',
+  moduleLength: 'Module Length',
+  moduleDensity: 'Ink Density',
   outerEyeShape: 'Outer Finder Frame',
   innerEyeShape: 'Inner Finder Eye',
   quietZone: 'Quiet Zone (Margin)',
@@ -73,21 +79,30 @@ export const en = {
   shapeBarsV: 'V-Bars',
   eyeCircle: 'Circle',
   eyeLeaf: 'Leaf',
+  eyeLeafRev: 'Petal',
+  eyeCutCorner: 'Bevel',
+  eyeShield: 'Shield',
+  eyeBracket: 'Bracket',
   eyeDiamond: 'Diamond',
+  eyeOctagon: 'Octagon',
+  eyeStar: 'Star',
+  eyeTeardrop: 'Drop',
 
   // Colors
   colorMode: 'Color Style',
   solid: 'Solid',
   linear: 'Linear',
   radial: 'Radial',
-  fgColor: 'Foreground',
+  fgColor: 'Body Modules',
   fgColor2: 'Second Stop',
   gradientAngle: 'Gradient Angle',
   bgColor: 'Background',
   bgTransparent: 'Transparent background',
   eyeColorMatch: 'Match finder eyes to foreground',
-  eyeOuterColor: 'Outer Frame Color',
-  eyeInnerColor: 'Inner Eye Color',
+  individualColors: 'Finder Frame & Eye Colors',
+  syncColors: 'Match Body',
+  eyeOuterColor: 'Outer Frame',
+  eyeInnerColor: 'Inner Eye',
   quickPalettes: 'Quick Palettes',
 
   // Logo

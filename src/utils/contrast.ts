@@ -27,20 +27,31 @@ export function getContrastRatio(hexA: string, hexB: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+function blendHex(fgHex: string, bgHex: string, alpha: number): string {
+  const [fr, fg, fb] = hexToRgb(fgHex);
+  const [br, bg, bb] = hexToRgb(bgHex);
+  const mix = (a: number, b: number) => Math.round(a * alpha + b * (1 - alpha));
+  const toHex = (v: number) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0');
+  return `#${toHex(mix(fr, br))}${toHex(mix(fg, bg))}${toHex(mix(fb, bb))}`;
+}
+
 export function evaluateScannability(
   style: QrStyleConfig,
   moduleCount: number
 ): ScannabilityReport {
   const bgRef = style.bgTransparent ? '#ffffff' : style.bgColor;
-  const fgRatio1 = getContrastRatio(style.fgColor, bgRef);
+  const density = Math.max(0.55, Math.min(1, style.moduleDensity ?? 1));
+  const effFg1 = density < 1 ? blendHex(style.fgColor, bgRef, density) : style.fgColor;
+  const effFg2 = density < 1 ? blendHex(style.fgColor2, bgRef, density) : style.fgColor2;
+  const fgRatio1 = getContrastRatio(effFg1, bgRef);
   const fgRatio2 =
-    style.colorMode === 'solid' ? fgRatio1 : getContrastRatio(style.fgColor2, bgRef);
+    style.colorMode === 'solid' ? fgRatio1 : getContrastRatio(effFg2, bgRef);
 
   const eyeOuterRatio = style.eyeColorMatch
-    ? fgRatio1
+    ? getContrastRatio(style.fgColor, bgRef)
     : getContrastRatio(style.eyeOuterColor, bgRef);
   const eyeInnerRatio = style.eyeColorMatch
-    ? fgRatio1
+    ? getContrastRatio(style.fgColor, bgRef)
     : getContrastRatio(style.eyeInnerColor, bgRef);
 
   const minStopContrast = Math.min(fgRatio1, fgRatio2, eyeOuterRatio, eyeInnerRatio);

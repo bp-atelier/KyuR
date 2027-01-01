@@ -1,5 +1,5 @@
 export type AppMode = 'create' | 'scan' | 'history';
-export type StudioTab = 'content' | 'shapes' | 'colors' | 'logo';
+export type StudioTab = 'content' | 'presets' | 'shapes' | 'colors' | 'logo';
 export type Language = 'en' | 'hi';
 export type Theme = 'light' | 'dark';
 export type ErrorCorrectionLevel = 'L' | 'M' | 'Q' | 'H';
@@ -67,8 +67,24 @@ export type ModuleShape =
   | 'bars-h'
   | 'bars-v';
 
-export type OuterEyeShape = 'square' | 'rounded' | 'circle' | 'leaf';
-export type InnerEyeShape = 'square' | 'rounded' | 'circle' | 'diamond';
+export type OuterEyeShape =
+  | 'square'
+  | 'rounded'
+  | 'circle'
+  | 'leaf'
+  | 'leaf-rev'
+  | 'cut-corner'
+  | 'shield'
+  | 'bracket';
+export type InnerEyeShape =
+  | 'square'
+  | 'rounded'
+  | 'circle'
+  | 'diamond'
+  | 'leaf'
+  | 'octagon'
+  | 'star'
+  | 'teardrop';
 
 export type ColorMode = 'solid' | 'linear' | 'radial';
 export type LogoMask = 'rounded' | 'circle' | 'square';
@@ -77,6 +93,9 @@ export interface QrStyleConfig {
   ecc: ErrorCorrectionLevel;
   quietZone: number;
   moduleShape: ModuleShape;
+  moduleSize: number; // 0.55 - 1.0 (thickness/scale)
+  moduleLength: number; // 0.55 - 1.2 (elongation / bridging)
+  moduleDensity: number; // 0.65 - 1.0 (ink opacity/weight, keeps center solid)
   outerEyeShape: OuterEyeShape;
   innerEyeShape: InnerEyeShape;
   colorMode: ColorMode;

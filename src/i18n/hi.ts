@@ -14,9 +14,12 @@ export const hi: Dict = {
 
   // Studio tabs
   tabContent: 'सामग्री',
+  tabPresets: 'प्रीसेट',
   tabShapes: 'आकार',
   tabColors: 'रंग',
   tabLogo: 'लोगो',
+  presetsTitle: '18 चुने हुए प्रीसेट',
+  presetsSubtitle: 'कोई भी प्रीसेट चुनें, फिर आकार, रंग या लोगो को अपनी पसंद से बदलें।',
 
   // Payload types
   payloadType: 'QR प्रकार',
@@ -64,6 +67,9 @@ export const hi: Dict = {
 
   // Shapes
   moduleShape: 'मुख्य डॉट्स आकार',
+  moduleSize: 'डॉट्स का आकार (Size)',
+  moduleLength: 'डॉट्स की लंबाई (Length)',
+  moduleDensity: 'स्याही घनत्व (Density)',
   outerEyeShape: 'बाहरी फ़ाइंडर फ़्रेम',
   innerEyeShape: 'भीतरी फ़ाइंडर आँख',
   quietZone: 'मार्जिन (Quiet Zone)',
@@ -75,21 +81,30 @@ export const hi: Dict = {
   shapeBarsV: 'लंबवत बार',
   eyeCircle: 'वृत्त',
   eyeLeaf: 'पत्ती',
+  eyeLeafRev: 'पंखुड़ी',
+  eyeCutCorner: 'बेवेल',
+  eyeShield: 'शील्ड',
+  eyeBracket: 'ब्रैकेट',
   eyeDiamond: 'हीरा',
+  eyeOctagon: 'अष्टकोण',
+  eyeStar: 'तारा',
+  eyeTeardrop: 'बूँद',
 
   // Colors
   colorMode: 'रंग शैली',
   solid: 'सॉलिड',
   linear: 'लीनियर',
   radial: 'रेडियल',
-  fgColor: 'मुख्य रंग',
+  fgColor: 'बॉडी मॉड्यूल',
   fgColor2: 'दूसरा रंग',
   gradientAngle: 'ग्रेडिएंट कोण',
   bgColor: 'पृष्ठभूमि',
   bgTransparent: 'पारदर्शी पृष्ठभूमि',
   eyeColorMatch: 'फ़ाइंडर को मुख्य रंग जैसा रखें',
-  eyeOuterColor: 'बाहरी फ़्रेम रंग',
-  eyeInnerColor: 'भीतरी आँख रंग',
+  individualColors: 'फ़्रेम और आँख के रंग',
+  syncColors: 'बॉडी जैसा करें',
+  eyeOuterColor: 'बाहरी फ़्रेम',
+  eyeInnerColor: 'भीतरी आँख',
   quickPalettes: 'त्वरित पैलेट',
 
   // Logo

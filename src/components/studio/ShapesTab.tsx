@@ -60,11 +60,17 @@ function ModuleGlyph({ shape }: { shape: ModuleShape }) {
 
 function OuterEyeGlyph({ shape }: { shape: OuterEyeShape }) {
   return (
-    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="4" aria-hidden="true">
+    <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="3.6" aria-hidden="true">
       {shape === 'square' && <rect x="4" y="4" width="20" height="20" />}
       {shape === 'rounded' && <rect x="4" y="4" width="20" height="20" rx="5" />}
       {shape === 'circle' && <circle cx="14" cy="14" r="10" />}
       {shape === 'leaf' && <path d="M10,4H24V18Q24,24 18,24H4V10Q4,4 10,4Z" />}
+      {shape === 'leaf-rev' && <path d="M4,4H18Q24,4 24,10V24H10Q4,24 4,18Z" />}
+      {shape === 'cut-corner' && <path d="M9,4H19L24,9V19L19,24H9L4,19V9Z" />}
+      {shape === 'shield' && <path d="M6,4H22Q24,4 24,6V14Q24,24 14,24Q4,24 4,14V6Q4,4 6,4Z" />}
+      {shape === 'bracket' && (
+        <path d="M4,11V4H11M17,4H24V11M24,17V24H17M11,24H4V17" strokeLinecap="square" />
+      )}
     </svg>
   );
 }
@@ -76,6 +82,12 @@ function InnerEyeGlyph({ shape }: { shape: InnerEyeShape }) {
       {shape === 'rounded' && <rect x="5" y="5" width="14" height="14" rx="4" />}
       {shape === 'circle' && <circle cx="12" cy="12" r="7" />}
       {shape === 'diamond' && <path d="M12 3L21 12L12 21L3 12Z" />}
+      {shape === 'leaf' && <path d="M11,5H19V13Q19,19 13,19H5V11Q5,5 11,5Z" />}
+      {shape === 'octagon' && <path d="M9,5H15L19,9V15L15,19H9L5,15V9Z" />}
+      {shape === 'star' && (
+        <path d="M12,3.5Q14.4,9.6 20.5,12Q14.4,14.4 12,20.5Q9.6,14.4 3.5,12Q9.6,9.6 12,3.5Z" />
+      )}
+      {shape === 'teardrop' && <path d="M5,5H12Q19,5 19,12Q19,19 12,19Q5,19 5,12Z" />}
     </svg>
   );
 }
@@ -95,6 +107,10 @@ export function ShapesTab({ style, onChange, t }: ShapesTabProps) {
     { id: 'rounded', label: t.shapeRounded },
     { id: 'circle', label: t.eyeCircle },
     { id: 'leaf', label: t.eyeLeaf },
+    { id: 'leaf-rev', label: t.eyeLeafRev },
+    { id: 'cut-corner', label: t.eyeCutCorner },
+    { id: 'shield', label: t.eyeShield },
+    { id: 'bracket', label: t.eyeBracket },
   ];
 
   const innerEyes: Array<{ id: InnerEyeShape; label: string }> = [
@@ -102,6 +118,10 @@ export function ShapesTab({ style, onChange, t }: ShapesTabProps) {
     { id: 'rounded', label: t.shapeRounded },
     { id: 'circle', label: t.eyeCircle },
     { id: 'diamond', label: t.eyeDiamond },
+    { id: 'leaf', label: t.eyeLeaf },
+    { id: 'octagon', label: t.eyeOctagon },
+    { id: 'star', label: t.eyeStar },
+    { id: 'teardrop', label: t.eyeTeardrop },
   ];
 
   return (
@@ -123,9 +143,59 @@ export function ShapesTab({ style, onChange, t }: ShapesTabProps) {
         </div>
       </div>
 
+      <div className="module-tune-box">
+        <div className="field">
+          <label htmlFor="qr-mod-size">{t.moduleSize}</label>
+          <div className="slider-row">
+            <input
+              id="qr-mod-size"
+              type="range"
+              min={0.55}
+              max={1}
+              step={0.05}
+              value={style.moduleSize ?? 1}
+              onChange={(e) => onChange({ moduleSize: Number(e.target.value) })}
+            />
+            <span className="slider-value">{Math.round((style.moduleSize ?? 1) * 100)}%</span>
+          </div>
+        </div>
+
+        <div className="field">
+          <label htmlFor="qr-mod-length">{t.moduleLength}</label>
+          <div className="slider-row">
+            <input
+              id="qr-mod-length"
+              type="range"
+              min={0.55}
+              max={1.2}
+              step={0.05}
+              value={style.moduleLength ?? 1}
+              onChange={(e) => onChange({ moduleLength: Number(e.target.value) })}
+            />
+            <span className="slider-value">{Math.round((style.moduleLength ?? 1) * 100)}%</span>
+          </div>
+        </div>
+
+        <div className="field">
+          <label htmlFor="qr-mod-density">{t.moduleDensity}</label>
+          <div className="slider-row">
+            <input
+              id="qr-mod-density"
+              type="range"
+              min={0.65}
+              max={1}
+              step={0.05}
+              value={style.moduleDensity ?? 1}
+              onChange={(e) => onChange({ moduleDensity: Number(e.target.value) })}
+            />
+            <span className="slider-value">{Math.round((style.moduleDensity ?? 1) * 100)}%</span>
+          </div>
+        </div>
+      </div>
+
       <div>
         <p className="section-label">{t.outerEyeShape}</p>
-        <div className="shape-grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
+        <div className="shape-grid eye-grid">
           {outerEyes.map((s) => (
             <button
               key={s.id}
@@ -142,7 +212,7 @@ export function ShapesTab({ style, onChange, t }: ShapesTabProps) {
 
       <div>
         <p className="section-label">{t.innerEyeShape}</p>
-        <div className="shape-grid" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
+        <div className="shape-grid eye-grid">
           {innerEyes.map((s) => (
             <button
               key={s.id}

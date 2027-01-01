@@ -150,16 +150,24 @@ export function ColorsTab({ style, onChange, t }: ColorsTabProps) {
         </div>
       </div>
 
-      <label className="toggle-row">
-        <span>{t.eyeColorMatch}</span>
-        <input
-          type="checkbox"
-          checked={style.eyeColorMatch}
-          onChange={(e) => onChange({ eyeColorMatch: e.target.checked })}
-        />
-      </label>
+      <div className="individual-colors-box">
+        <div className="settings-row">
+          <p className="section-label" style={{ margin: 0 }}>{t.individualColors}</p>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() =>
+              onChange({
+                eyeColorMatch: true,
+                eyeOuterColor: style.fgColor,
+                eyeInnerColor: style.fgColor,
+              })
+            }
+          >
+            {t.syncColors}
+          </button>
+        </div>
 
-      {!style.eyeColorMatch && (
         <div className="field-row">
           <div className="field">
             <label htmlFor="qr-eye-outer">{t.eyeOuterColor}</label>
@@ -167,10 +175,18 @@ export function ColorsTab({ style, onChange, t }: ColorsTabProps) {
               <input
                 id="qr-eye-outer"
                 type="color"
-                value={style.eyeOuterColor}
-                onChange={(e) => onChange({ eyeOuterColor: e.target.value })}
+                value={style.eyeColorMatch ? style.fgColor : style.eyeOuterColor}
+                onChange={(e) =>
+                  onChange({
+                    eyeColorMatch: false,
+                    eyeOuterColor: e.target.value,
+                    eyeInnerColor: style.eyeColorMatch ? style.fgColor : style.eyeInnerColor,
+                  })
+                }
               />
-              <span className="color-hex">{style.eyeOuterColor.toUpperCase()}</span>
+              <span className="color-hex">
+                {(style.eyeColorMatch ? style.fgColor : style.eyeOuterColor).toUpperCase()}
+              </span>
             </div>
           </div>
           <div className="field">
@@ -179,14 +195,22 @@ export function ColorsTab({ style, onChange, t }: ColorsTabProps) {
               <input
                 id="qr-eye-inner"
                 type="color"
-                value={style.eyeInnerColor}
-                onChange={(e) => onChange({ eyeInnerColor: e.target.value })}
+                value={style.eyeColorMatch ? style.fgColor : style.eyeInnerColor}
+                onChange={(e) =>
+                  onChange({
+                    eyeColorMatch: false,
+                    eyeInnerColor: e.target.value,
+                    eyeOuterColor: style.eyeColorMatch ? style.fgColor : style.eyeOuterColor,
+                  })
+                }
               />
-              <span className="color-hex">{style.eyeInnerColor.toUpperCase()}</span>
+              <span className="color-hex">
+                {(style.eyeColorMatch ? style.fgColor : style.eyeInnerColor).toUpperCase()}
+              </span>
             </div>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

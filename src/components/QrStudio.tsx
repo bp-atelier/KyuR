@@ -1,15 +1,17 @@
 import { useMemo, useState } from 'react';
-import { BookmarkPlus, FileText, Image as ImageIcon, Palette, Shapes } from 'lucide-react';
+import { BookmarkPlus, FileText, Image as ImageIcon, Palette, Shapes, Sparkles } from 'lucide-react';
 import type { Dict } from '../i18n';
 import type { PayloadState, QrStyleConfig, StudioTab } from '../types/kyur';
 import { evaluateScannability } from '../utils/contrast';
 import { buildPayloadString } from '../utils/payloads';
+import type { CuratedPreset } from '../utils/presets';
 import { buildQrMatrix, type QrMatrixData } from '../utils/qrMatrix';
 import type { SelfTestResult } from '../utils/scanner';
 import { QrPreview } from './QrPreview';
 import { ColorsTab } from './studio/ColorsTab';
 import { ContentTab } from './studio/ContentTab';
 import { LogoTab } from './studio/LogoTab';
+import { PresetsTab } from './studio/PresetsTab';
 import { ShapesTab } from './studio/ShapesTab';
 
 interface QrStudioProps {
@@ -39,6 +41,7 @@ export function QrStudio({
   const [tab, setTab] = useState<StudioTab>('content');
   const [presetName, setPresetName] = useState('');
   const [savedMsg, setSavedMsg] = useState(false);
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
 
   const payloadString = useMemo(() => buildPayloadString(payload), [payload]);
 
@@ -58,10 +61,19 @@ export function QrStudio({
 
   const tabs: Array<{ id: StudioTab; label: string; icon: typeof FileText }> = [
     { id: 'content', label: t.tabContent, icon: FileText },
+    { id: 'presets', label: t.tabPresets, icon: Sparkles },
     { id: 'shapes', label: t.tabShapes, icon: Shapes },
     { id: 'colors', label: t.tabColors, icon: Palette },
     { id: 'logo', label: t.tabLogo, icon: ImageIcon },
   ];
+
+  const handleSelectCuratedPreset = (preset: CuratedPreset) => {
+    setActivePresetId(preset.id);
+    onStyleChange({
+      ...preset.style,
+      logoHaloColor: preset.style.bgColor,
+    });
+  };
 
   const handleSavePreset = () => {
     if (!onSavePreset) return;
@@ -107,6 +119,15 @@ export function QrStudio({
             onChange={onPayloadChange}
             ecc={style.ecc}
             onEccChange={(ecc) => onStyleChange({ ecc })}
+            t={t}
+          />
+        )}
+
+        {tab === 'presets' && (
+          <PresetsTab
+            style={style}
+            activePresetId={activePresetId}
+            onSelectPreset={handleSelectCuratedPreset}
             t={t}
           />
         )}

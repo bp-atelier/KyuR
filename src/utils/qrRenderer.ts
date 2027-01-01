@@ -6,6 +6,10 @@ import type {
 } from '../types/kyur';
 import { isFinderRegion, type QrMatrixData } from './qrMatrix';
 
+function clamp(val: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, val));
+}
+
 function roundedRectPath(x: number, y: number, w: number, h: number, r: number): string {
   const rr = Math.min(r, w / 2, h / 2);
   return `M${x + rr},${y}h${w - 2 * rr}a${rr},${rr} 0 0 1 ${rr},${rr}v${h - 2 * rr}a${rr},${rr} 0 0 1 -${rr},${rr}h-${w - 2 * rr}a${rr},${rr} 0 0 1 -${rr},-${rr}v-${h - 2 * rr}a${rr},${rr} 0 0 1 ${rr},-${rr}z`;
@@ -18,42 +22,72 @@ function modulePath(
   hasTop: boolean,
   hasRight: boolean,
   hasBottom: boolean,
-  hasLeft: boolean
+  hasLeft: boolean,
+  moduleSize: number,
+  moduleLength: number
 ): string {
+  const s = clamp(moduleSize, 0.55, 1.0);
+  const len = clamp(moduleLength, 0.55, 1.2);
+  const cx = x + 0.5;
+  const cy = y + 0.5;
+
   switch (shape) {
     case 'dots': {
-      const cx = x + 0.5;
-      const cy = y + 0.5;
-      const r = 0.44;
-      return `M${cx - r},${cy}a${r},${r} 0 1,0 ${r * 2},0a${r},${r} 0 1,0 -${r * 2},0z`;
+      const baseR = 0.44 * s;
+      // When length != 1, subtly elongate along connected axis (or horizontally if isolated)
+      const rx = clamp(baseR * (hasLeft || hasRight || (!hasTop && !hasBottom) ? len : 1), 0.2, 0.6);
+      const ry = clamp(baseR * (hasTop || hasBottom ? len : 1), 0.2, 0.6);
+      return `M${(cx - rx).toFixed(3)},${cy.toFixed(3)}a${rx.toFixed(3)},${ry.toFixed(3)} 0 1,0 ${(rx * 2).toFixed(3)},0a${rx.toFixed(3)},${ry.toFixed(3)} 0 1,0 -${(rx * 2).toFixed(3)},0z`;
     }
-    case 'rounded':
-      return roundedRectPath(x + 0.06, y + 0.06, 0.88, 0.88, 0.28);
+    case 'rounded': {
+      const baseW = 0.88 * s;
+      const baseH = 0.88 * s;
+      const stretchH = hasLeft || hasRight || (!hasTop && !hasBottom);
+      const stretchV = hasTop || hasBottom;
+      const w = clamp(baseW * (stretchH ? len : 1), 0.36, 1.08);
+      const h = clamp(baseH * (stretchV ? len : 1), 0.36, 1.08);
+      return roundedRectPath(cx - w / 2, cy - h / 2, w, h, 0.28 * Math.min(w, h) / 0.88);
+    }
     case 'classy-rounded': {
-      const tl = !hasTop && !hasLeft ? 0.36 : 0;
-      const tr = !hasTop && !hasRight ? 0.36 : 0;
-      const br = !hasBottom && !hasRight ? 0.36 : 0;
-      const bl = !hasBottom && !hasLeft ? 0.36 : 0;
+      const base = s;
+      const w = clamp(base * (hasLeft || hasRight || (!hasTop && !hasBottom) ? len : 1), 0.42, 1.06);
+      const h = clamp(base * (hasTop || hasBottom ? len : 1), 0.42, 1.06);
+      const mx = cx - w / 2;
+      const my = cy - h / 2;
+      const rBase = 0.36 * Math.min(w, h);
+      const tl = !hasTop && !hasLeft ? rBase : 0;
+      const tr = !hasTop && !hasRight ? rBase : 0;
+      const br = !hasBottom && !hasRight ? rBase : 0;
+      const bl = !hasBottom && !hasLeft ? rBase : 0;
       return (
-        `M${x + tl},${y}` +
-        `L${x + 1 - tr},${y}` +
-        (tr ? `Q${x + 1},${y} ${x + 1},${y + tr}` : '') +
-        `L${x + 1},${y + 1 - br}` +
-        (br ? `Q${x + 1},${y + 1} ${x + 1 - br},${y + 1}` : '') +
-        `L${x + bl},${y + 1}` +
-        (bl ? `Q${x},${y + 1} ${x},${y + 1 - bl}` : '') +
-        `L${x},${y + tl}` +
-        (tl ? `Q${x},${y} ${x + tl},${y}` : '') +
+        `M${(mx + tl).toFixed(3)},${my.toFixed(3)}` +
+        `L${(mx + w - tr).toFixed(3)},${my.toFixed(3)}` +
+        (tr ? `Q${(mx + w).toFixed(3)},${my.toFixed(3)} ${(mx + w).toFixed(3)},${(my + tr).toFixed(3)}` : '') +
+        `L${(mx + w).toFixed(3)},${(my + h - br).toFixed(3)}` +
+        (br ? `Q${(mx + w).toFixed(3)},${(my + h).toFixed(3)} ${(mx + w - br).toFixed(3)},${(my + h).toFixed(3)}` : '') +
+        `L${(mx + bl).toFixed(3)},${(my + h).toFixed(3)}` +
+        (bl ? `Q${mx.toFixed(3)},${(my + h).toFixed(3)} ${mx.toFixed(3)},${(my + h - bl).toFixed(3)}` : '') +
+        `L${mx.toFixed(3)},${(my + tl).toFixed(3)}` +
+        (tl ? `Q${mx.toFixed(3)},${my.toFixed(3)} ${(mx + tl).toFixed(3)},${my.toFixed(3)}` : '') +
         'Z'
       );
     }
-    case 'bars-h':
-      return roundedRectPath(x, y + 0.14, 1.0, 0.72, 0.32);
-    case 'bars-v':
-      return roundedRectPath(x + 0.14, y, 0.72, 1.0, 0.32);
+    case 'bars-h': {
+      const h = clamp(0.72 * s, 0.34, 0.94);
+      const w = clamp(1.0 * len, 0.55, 1.2);
+      return roundedRectPath(cx - w / 2, cy - h / 2, w, h, Math.min(h / 2, 0.32));
+    }
+    case 'bars-v': {
+      const w = clamp(0.72 * s, 0.34, 0.94);
+      const h = clamp(1.0 * len, 0.55, 1.2);
+      return roundedRectPath(cx - w / 2, cy - h / 2, w, h, Math.min(w / 2, 0.32));
+    }
     case 'square':
-    default:
-      return `M${x},${y}h1v1h-1z`;
+    default: {
+      const w = clamp(s * (hasLeft || hasRight || (!hasTop && !hasBottom) ? len : 1), 0.45, 1.06);
+      const h = clamp(s * (hasTop || hasBottom ? len : 1), 0.45, 1.06);
+      return `M${(cx - w / 2).toFixed(3)},${(cy - h / 2).toFixed(3)}h${w.toFixed(3)}v${h.toFixed(3)}h-${w.toFixed(3)}z`;
+    }
   }
 }
 
@@ -80,6 +114,45 @@ function outerEyePath(x: number, y: number, shape: OuterEyeShape): string {
         `Q${x + 1},${y + 1} ${x + 2.4},${y + 1}Z`;
       return `${outer}${inner}`;
     }
+    case 'leaf-rev': {
+      const outer =
+        `M${x},${y}L${x + 4.8},${y}Q${x + 7},${y} ${x + 7},${y + 2.2}` +
+        `L${x + 7},${y + 7}L${x + 2.2},${y + 7}Q${x},${y + 7} ${x},${y + 4.8}Z`;
+      const inner =
+        `M${x + 1},${y + 1}L${x + 4.6},${y + 1}Q${x + 6},${y + 1} ${x + 6},${y + 2.4}` +
+        `L${x + 6},${y + 6}L${x + 2.4},${y + 6}Q${x + 1},${y + 6} ${x + 1},${y + 4.6}Z`;
+      return `${outer}${inner}`;
+    }
+    case 'cut-corner': {
+      const c = 1.65;
+      const ic = 1.25;
+      const outer =
+        `M${x + c},${y}L${x + 7 - c},${y}L${x + 7},${y + c}L${x + 7},${y + 7 - c}` +
+        `L${x + 7 - c},${y + 7}L${x + c},${y + 7}L${x},${y + 7 - c}L${x},${y + c}Z`;
+      const inner =
+        `M${x + 1 + ic},${y + 1}L${x + 6 - ic},${y + 1}L${x + 6},${y + 1 + ic}L${x + 6},${y + 6 - ic}` +
+        `L${x + 6 - ic},${y + 6}L${x + 1 + ic},${y + 6}L${x + 1},${y + 6 - ic}L${x + 1},${y + 1 + ic}Z`;
+      return `${outer}${inner}`;
+    }
+    case 'shield': {
+      const outer =
+        `M${x + 0.8},${y}L${x + 6.2},${y}Q${x + 7},${y} ${x + 7},${y + 0.8}` +
+        `L${x + 7},${y + 3.6}Q${x + 7},${y + 7} ${x + 3.5},${y + 7}` +
+        `Q${x},${y + 7} ${x},${y + 3.6}L${x},${y + 0.8}Q${x},${y} ${x + 0.8},${y}Z`;
+      const inner =
+        `M${x + 1.5},${y + 1}L${x + 5.5},${y + 1}Q${x + 6},${y + 1} ${x + 6},${y + 1.5}` +
+        `L${x + 6},${y + 3.5}Q${x + 6},${y + 6} ${x + 3.5},${y + 6}` +
+        `Q${x + 1},${y + 6} ${x + 1},${y + 3.5}L${x + 1},${y + 1.5}Q${x + 1},${y + 1} ${x + 1.5},${y + 1}Z`;
+      return `${outer}${inner}`;
+    }
+    case 'bracket': {
+      // 4 crisp corner L-brackets forming a sleek modern finder frame
+      const tl = `M${x},${y}h2.7v1h-1.7v1.7h-1z`;
+      const tr = `M${x + 4.3},${y}h2.7v2.7h-1v-1.7h-1.7z`;
+      const br = `M${x + 6},${y + 4.3}h1v2.7h-2.7v-1h1.7z`;
+      const bl = `M${x},${y + 4.3}h1v1.7h1.7v1h-2.7z`;
+      return `${tl}${tr}${br}${bl}`;
+    }
     case 'square':
     default:
       return `M${x},${y}h7v7h-7zM${x + 1},${y + 1}h5v5h-5z`;
@@ -90,19 +163,42 @@ function innerEyePath(x: number, y: number, shape: InnerEyeShape): string {
   // 3x3 eye centered at (x+2, y+2)
   const ix = x + 2;
   const iy = y + 2;
+  const cx = ix + 1.5;
+  const cy = iy + 1.5;
   switch (shape) {
-    case 'circle': {
-      const cx = ix + 1.5;
-      const cy = iy + 1.5;
+    case 'circle':
       return `M${cx - 1.5},${cy}a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0z`;
-    }
     case 'rounded':
       return roundedRectPath(ix, iy, 3, 3, 0.85);
-    case 'diamond': {
-      const cx = ix + 1.5;
-      const cy = iy + 1.5;
+    case 'diamond':
       return `M${cx},${iy - 0.15}L${ix + 3.15},${cy}L${cx},${iy + 3.15}L${ix - 0.15},${cy}Z`;
+    case 'leaf':
+      return (
+        `M${ix + 1.2},${iy}L${ix + 3},${iy}L${ix + 3},${iy + 1.8}` +
+        `Q${ix + 3},${iy + 3} ${ix + 1.8},${iy + 3}L${ix},${iy + 3}L${ix},${iy + 1.2}` +
+        `Q${ix},${iy} ${ix + 1.2},${iy}Z`
+      );
+    case 'octagon': {
+      const c = 0.88;
+      return (
+        `M${ix + c},${iy}L${ix + 3 - c},${iy}L${ix + 3},${iy + c}L${ix + 3},${iy + 3 - c}` +
+        `L${ix + 3 - c},${iy + 3}L${ix + c},${iy + 3}L${ix},${iy + 3 - c}L${ix},${iy + c}Z`
+      );
     }
+    case 'star':
+      // Bold curved 4-point sparkle keeping center solid for scanning
+      return (
+        `M${cx},${iy - 0.1}` +
+        `Q${cx + 0.45},${cy - 0.45} ${ix + 3.1},${cy}` +
+        `Q${cx + 0.45},${cy + 0.45} ${cx},${iy + 3.1}` +
+        `Q${cx - 0.45},${cy + 0.45} ${ix - 0.1},${cy}` +
+        `Q${cx - 0.45},${cy - 0.45} ${cx},${iy - 0.1}Z`
+      );
+    case 'teardrop':
+      return (
+        `M${ix},${iy}L${ix + 1.5},${iy}Q${ix + 3},${iy} ${ix + 3},${iy + 1.5}` +
+        `Q${ix + 3},${iy + 3} ${ix + 1.5},${iy + 3}Q${ix},${iy + 3} ${ix},${iy + 1.5}Z`
+      );
     case 'square':
     default:
       return `M${ix},${iy}h3v3h-3z`;
@@ -175,7 +271,9 @@ export function buildQrSvg(
           matrix.get(r - 1, c),
           matrix.get(r, c + 1),
           matrix.get(r + 1, c),
-          matrix.get(r, c - 1)
+          matrix.get(r, c - 1),
+          style.moduleSize ?? 1,
+          style.moduleLength ?? 1
         )
       );
     }
@@ -223,11 +321,14 @@ export function buildQrSvg(
     ? ''
     : `<rect x="0" y="0" width="${total}" height="${total}" fill="${style.bgColor}" />`;
 
+  const density = clamp(style.moduleDensity ?? 1, 0.55, 1);
+  const densityAttr = density < 0.999 ? ` fill-opacity="${density.toFixed(2)}"` : '';
+
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" width="${pixelSize}" height="${pixelSize}" shape-rendering="geometricPrecision">` +
     (defs ? `<defs>${defs}</defs>` : '') +
     bgRect +
-    `<path d="${paths.join('')}" fill="${fgFill}" />` +
+    `<path d="${paths.join('')}" fill="${fgFill}"${densityAttr} />` +
     `<path d="${outerPaths}" fill="${outerEyeFill}" fill-rule="evenodd" />` +
     `<path d="${innerPaths}" fill="${innerEyeFill}" />` +
     logoMarkup +

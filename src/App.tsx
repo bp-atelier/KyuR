@@ -54,6 +54,9 @@ const DEFAULT_STYLE: QrStyleConfig = {
   ecc: 'M',
   quietZone: 2,
   moduleShape: 'rounded',
+  moduleSize: 1.0,
+  moduleLength: 1.0,
+  moduleDensity: 1.0,
   outerEyeShape: 'rounded',
   innerEyeShape: 'rounded',
   colorMode: 'linear',
@@ -288,7 +291,10 @@ export default function App() {
             onDeleteScan={(id) => void handleDeleteScan(id)}
             onClearHistory={() => void handleClearHistory()}
             onApplyPreset={(preset) => {
-              setStyle(preset.style);
+              setStyle({
+                ...DEFAULT_STYLE,
+                ...preset.style,
+              });
               setMode('create');
             }}
             onDeletePreset={(id) => void handleDeletePreset(id)}
