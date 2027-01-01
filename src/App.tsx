@@ -3,6 +3,8 @@ import { HistoryView } from './components/HistoryView';
 import { QrStudio } from './components/QrStudio';
 import { SafetySheet } from './components/SafetySheet';
 import { ScannerView } from './components/ScannerView';
+import { SettingsModal } from './components/SettingsModal';
+import { TipModal } from './components/TipModal';
 import { TopBar } from './components/TopBar';
 import { getDict } from './i18n';
 import type {
@@ -17,7 +19,7 @@ import { detectPayloadKind, getPayloadLabel } from './utils/payloads';
 import { downloadTextFile } from './utils/qrExport';
 import type { QrMatrixData } from './utils/qrMatrix';
 import { renderQrToCanvas } from './utils/qrRenderer';
-import { verifyRenderedQrReadable } from './utils/scanner';
+import { runQrSelfTest, type SelfTestResult } from './utils/scanner';
 import {
   buildBackupJson,
   clearUnpinnedScans,
@@ -31,6 +33,11 @@ import {
   putScan,
   saveSettings,
 } from './utils/storage';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
 
 const DEFAULT_PAYLOAD: PayloadState = {
   type: 'url',
@@ -84,6 +91,13 @@ export default function App() {
   const [scans, setScans] = useState<ScanRecord[]>([]);
   const [presets, setPresets] = useState<QrPreset[]>([]);
   const [activeSheet, setActiveSheet] = useState<{ raw: string; alreadySaved: boolean } | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [tipOpen, setTipOpen] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isInstalled, setIsInstalled] = useState<boolean>(() =>
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true
+  );
 
   const t = getDict(settings.language);
 
@@ -104,6 +118,23 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setIsInstalled(true);
+      setDeferredPrompt(null);
+    };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
   const refreshDb = useCallback(async () => {
     const [loadedScans, loadedPresets] = await Promise.all([getAllScans(), getAllPresets()]);
     setScans(loadedScans);
@@ -113,6 +144,16 @@ export default function App() {
   useEffect(() => {
     void refreshDb();
   }, [refreshDb]);
+
+  const handleInstallApp = useCallback(async () => {
+    if (!deferredPrompt) return;
+    await deferredPrompt.prompt();
+    const choice = await deferredPrompt.userChoice;
+    if (choice.outcome === 'accepted') {
+      setIsInstalled(true);
+    }
+    setDeferredPrompt(null);
+  }, [deferredPrompt]);
 
   const handleSaveScan = useCallback(
     async (raw: string) => {
@@ -187,24 +228,30 @@ export default function App() {
     [refreshDb]
   );
 
-  const handleSelfTest = useCallback(async (matrix: QrMatrixData, s: QrStyleConfig) => {
-    const canvas = await renderQrToCanvas(matrix, s, 512, true);
-    return verifyRenderedQrReadable(canvas);
-  }, []);
+  const handleSelfTest = useCallback(
+    async (
+      matrix: QrMatrixData,
+      s: QrStyleConfig,
+      expectedText: string,
+      minContrast: number
+    ): Promise<SelfTestResult> => {
+      const canvas = await renderQrToCanvas(
+        matrix,
+        s,
+        512,
+        s.bgTransparent ? '#ffffff' : undefined
+      );
+      return runQrSelfTest(canvas, expectedText, minContrast);
+    },
+    []
+  );
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${mode === 'scan' ? 'mode-scan-lock' : ''}`}>
       <TopBar
         mode={mode}
         onModeChange={setMode}
-        language={settings.language}
-        onToggleLanguage={() =>
-          setSettings((prev) => ({ ...prev, language: prev.language === 'en' ? 'hi' : 'en' }))
-        }
-        theme={settings.theme}
-        onToggleTheme={() =>
-          setSettings((prev) => ({ ...prev, theme: prev.theme === 'light' ? 'dark' : 'light' }))
-        }
+        onOpenSettings={() => setSettingsOpen(true)}
         isOnline={isOnline}
         t={t}
       />
@@ -227,7 +274,7 @@ export default function App() {
             haptics={settings.haptics}
             onToggleHaptics={() => setSettings((prev) => ({ ...prev, haptics: !prev.haptics }))}
             onDetected={(raw) => setActiveSheet({ raw, alreadySaved: false })}
-            isSheetOpen={Boolean(activeSheet)}
+            isSheetOpen={Boolean(activeSheet || settingsOpen || tipOpen)}
             t={t}
           />
         )}
@@ -258,6 +305,29 @@ export default function App() {
           alreadySaved={activeSheet.alreadySaved}
           onSave={() => void handleSaveScan(activeSheet.raw)}
           onClose={() => setActiveSheet(null)}
+          t={t}
+        />
+      )}
+
+      {settingsOpen && (
+        <SettingsModal
+          settings={settings}
+          onUpdateSettings={(patch) => setSettings((prev) => ({ ...prev, ...patch }))}
+          canInstall={Boolean(deferredPrompt)}
+          isInstalled={isInstalled}
+          onInstallApp={handleInstallApp}
+          onOpenTip={() => {
+            setSettingsOpen(false);
+            setTipOpen(true);
+          }}
+          onClose={() => setSettingsOpen(false)}
+          t={t}
+        />
+      )}
+
+      {tipOpen && (
+        <TipModal
+          onClose={() => setTipOpen(false)}
           t={t}
         />
       )}

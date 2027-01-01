@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { Dict } from '../i18n';
 import type { Point } from '../types/kyur';
+import { isHapticsSupported, triggerHaptic } from '../utils/haptics';
 import { decodeCanvasFrame, decodeImageFile, getNativeQrDetector } from '../utils/scanner';
 
 interface ScannerViewProps {
@@ -43,6 +44,7 @@ export function ScannerView({
   const [locking, setLocking] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [engineLabel, setEngineLabel] = useState<string>('');
+  const hapticsAvailable = isHapticsSupported();
 
   const clearOverlay = useCallback(() => {
     const ov = overlayRef.current;
@@ -114,12 +116,8 @@ export function ScannerView({
       setLocking(true);
       drawCorners(points, frameW, frameH, true);
 
-      if (haptics && navigator.vibrate) {
-        try {
-          navigator.vibrate(30);
-        } catch {
-          // Ignore unsupported vibrate
-        }
+      if (haptics) {
+        triggerHaptic([45, 30, 45]);
       }
 
       const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -357,10 +355,16 @@ export function ScannerView({
           <button
             type="button"
             className="btn"
-            aria-pressed={haptics}
-            onClick={onToggleHaptics}
+            disabled={!hapticsAvailable}
+            title={hapticsAvailable ? t.settingsHapticsHint : t.scanHapticsUnsupported}
+            aria-pressed={haptics && hapticsAvailable}
+            onClick={() => {
+              const turningOn = !haptics;
+              onToggleHaptics();
+              if (turningOn) triggerHaptic([30]);
+            }}
             style={
-              haptics
+              haptics && hapticsAvailable
                 ? { borderColor: 'var(--accent)', color: 'var(--accent)', background: 'var(--accent-soft)' }
                 : undefined
             }

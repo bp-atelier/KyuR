@@ -13,13 +13,20 @@ import type { QrStyleConfig, ScannabilityReport } from '../types/kyur';
 import type { QrMatrixData } from '../utils/qrMatrix';
 import { buildQrSvg } from '../utils/qrRenderer';
 import { copyQrPngToClipboard, downloadPng, downloadSvg } from '../utils/qrExport';
+import type { SelfTestResult } from '../utils/scanner';
 
 interface QrPreviewProps {
   matrix: QrMatrixData | null;
   style: QrStyleConfig;
   report: ScannabilityReport | null;
+  expectedText: string;
   errorMessage: string | null;
-  onSelfTest?: (matrix: QrMatrixData, style: QrStyleConfig) => Promise<boolean>;
+  onSelfTest?: (
+    matrix: QrMatrixData,
+    style: QrStyleConfig,
+    expectedText: string,
+    minContrast: number
+  ) => Promise<SelfTestResult>;
   t: Dict;
 }
 
@@ -27,6 +34,7 @@ export function QrPreview({
   matrix,
   style,
   report,
+  expectedText,
   errorMessage,
   onSelfTest,
   t,
@@ -70,11 +78,26 @@ export function QrPreview({
   };
 
   const handleSelfTest = async () => {
-    if (!matrix || !onSelfTest) return;
+    if (!matrix || !onSelfTest || !expectedText) return;
     setTesting(true);
     try {
-      const ok = await onSelfTest(matrix, style);
-      showTempFeedback(ok ? t.selfTestPass : t.selfTestFail, !ok);
+      const res = await onSelfTest(
+        matrix,
+        style,
+        expectedText,
+        report?.minStopContrast ?? 0
+      );
+      if (res.ok) {
+        showTempFeedback(t.selfTestPass, false);
+      } else if (res.reason === 'contrast') {
+        showTempFeedback(t.selfTestFailContrast, true);
+      } else if (res.reason === 'camera-blur') {
+        showTempFeedback(t.selfTestFailBlur, true);
+      } else if (res.reason === 'mismatch') {
+        showTempFeedback(t.selfTestFailMismatch, true);
+      } else {
+        showTempFeedback(t.selfTestFail, true);
+      }
     } catch {
       showTempFeedback(t.selfTestFail, true);
     } finally {
@@ -85,9 +108,11 @@ export function QrPreview({
   const statusText =
     report?.status === 'safe'
       ? t.statusSafe
-      : report?.status === 'warn'
+      : report?.issues.includes('critical-contrast') || report?.issues.includes('low-contrast')
         ? t.statusWarn
-        : t.statusDense;
+        : report?.status === 'warn'
+          ? t.statusWarn
+          : t.statusDense;
 
   return (
     <aside className="studio-preview-pane" aria-label="QR Code live preview">

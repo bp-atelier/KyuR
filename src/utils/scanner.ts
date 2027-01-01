@@ -126,6 +126,9 @@ export async function decodeImageFile(file: File): Promise<DecodeOutcome> {
     canvas.height = h;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return { result: null };
+    // White backdrop so transparent PNG QR codes do not turn into solid black
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
     ctx.drawImage(img, 0, 0, w, h);
 
     // Check if non-QR barcode exists when native BarcodeDetector is available
@@ -163,9 +166,70 @@ export async function decodeImageFile(file: File): Promise<DecodeOutcome> {
   }
 }
 
-export async function verifyRenderedQrReadable(canvas: HTMLCanvasElement): Promise<boolean> {
+export interface SelfTestResult {
+  ok: boolean;
+  reason: 'pass' | 'contrast' | 'camera-blur' | 'mismatch' | 'unreadable';
+  decoded?: string;
+}
+
+function downscaleCanvas(src: HTMLCanvasElement, size: number): HTMLCanvasElement {
+  const dst = document.createElement('canvas');
+  dst.width = size;
+  dst.height = size;
+  const ctx = dst.getContext('2d', { willReadFrequently: true });
+  if (ctx) {
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(src, 0, 0, size, size);
+  }
+  return dst;
+}
+
+/**
+ * Deterministic, cross-browser Self-Test using pure jsQR (avoiding inconsistent
+ * OS-level BarcodeDetector quirks) with strict expected-payload matching,
+ * contrast gating, and a downscaled camera-simulation pass.
+ */
+export async function runQrSelfTest(
+  canvas: HTMLCanvasElement,
+  expectedText: string,
+  minContrast: number
+): Promise<SelfTestResult> {
+  // 1. Real-world cameras struggle heavily below ~2.2:1 contrast even if a lossless bitmap decodes
+  if (minContrast < 2.2) {
+    return { ok: false, reason: 'contrast' };
+  }
+
+  const jsQR = await getJsQr();
+
+  // 2. Full-size strict decode (always check exact payload match)
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return false;
-  const outcome = await decodeCanvasFrame(canvas, ctx);
-  return Boolean(outcome.result?.raw);
+  if (!ctx) return { ok: false, reason: 'unreadable' };
+  const fullData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const fullCode = jsQR(fullData.data, fullData.width, fullData.height, {
+    inversionAttempts: 'attemptBoth',
+  });
+
+  if (!fullCode || !fullCode.data) {
+    return { ok: false, reason: 'unreadable' };
+  }
+
+  if (fullCode.data !== expectedText) {
+    return { ok: false, reason: 'mismatch', decoded: fullCode.data };
+  }
+
+  // 3. Downscaled pass (240px) to catch overly thin dots, tiny modules, or fragile logos
+  const smallCanvas = downscaleCanvas(canvas, 240);
+  const smallCtx = smallCanvas.getContext('2d', { willReadFrequently: true });
+  if (smallCtx) {
+    const smallData = smallCtx.getImageData(0, 0, 240, 240);
+    const smallCode = jsQR(smallData.data, smallData.width, smallData.height, {
+      inversionAttempts: 'attemptBoth',
+    });
+    if (!smallCode || smallCode.data !== expectedText) {
+      return { ok: false, reason: 'camera-blur' };
+    }
+  }
+
+  return { ok: true, reason: 'pass', decoded: fullCode.data };
 }

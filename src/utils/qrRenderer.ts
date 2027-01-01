@@ -239,27 +239,42 @@ export async function renderQrToCanvas(
   matrix: QrMatrixData,
   style: QrStyleConfig,
   size: number,
-  forceOpaqueWhite = false
+  forceOpaqueBg?: string
 ): Promise<HTMLCanvasElement> {
-  const effectiveStyle = forceOpaqueWhite ? { ...style, bgTransparent: false, bgColor: style.bgTransparent ? '#ffffff' : style.bgColor } : style;
+  const effectiveStyle = forceOpaqueBg
+    ? { ...style, bgTransparent: false, bgColor: style.bgTransparent ? forceOpaqueBg : style.bgColor }
+    : style;
   const svgString = buildQrSvg(matrix, effectiveStyle, size, true);
   const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
   const url = URL.createObjectURL(blob);
 
   try {
     const img = new Image();
-    img.crossOrigin = 'anonymous';
     await new Promise<void>((resolve, reject) => {
       img.onload = () => resolve();
       img.onerror = () => reject(new Error('Failed to render QR SVG to image'));
       img.src = url;
     });
+    if (typeof img.decode === 'function') {
+      try {
+        await img.decode();
+      } catch {
+        // Already loaded via onload
+      }
+    }
 
     const canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) throw new Error('Canvas 2D context unavailable');
+    if (forceOpaqueBg) {
+      ctx.fillStyle = effectiveStyle.bgColor;
+      ctx.fillRect(0, 0, size, size);
+    } else if (!style.bgTransparent) {
+      ctx.fillStyle = style.bgColor;
+      ctx.fillRect(0, 0, size, size);
+    }
     ctx.drawImage(img, 0, 0, size, size);
     return canvas;
   } finally {

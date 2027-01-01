@@ -1,14 +1,11 @@
-import { History, Languages, Moon, QrCode, ScanLine, Sun, WifiOff } from 'lucide-react';
+import { History, QrCode, ScanLine, Settings, WifiOff } from 'lucide-react';
 import type { Dict } from '../i18n';
-import type { AppMode, Language, Theme } from '../types/kyur';
+import type { AppMode } from '../types/kyur';
 
 interface TopBarProps {
   mode: AppMode;
   onModeChange: (mode: AppMode) => void;
-  language: Language;
-  onToggleLanguage: () => void;
-  theme: Theme;
-  onToggleTheme: () => void;
+  onOpenSettings: () => void;
   isOnline: boolean;
   t: Dict;
 }
@@ -16,10 +13,7 @@ interface TopBarProps {
 export function TopBar({
   mode,
   onModeChange,
-  language,
-  onToggleLanguage,
-  theme,
-  onToggleTheme,
+  onOpenSettings,
   isOnline,
   t,
 }: TopBarProps) {
@@ -27,7 +21,7 @@ export function TopBar({
     <header className="topbar">
       <div className="brand">
         <img src="./favicon.svg" alt="" className="brand-mark" width={28} height={28} />
-        <span>{t.appName}</span>
+        <span className="brand-title">{t.appName}</span>
         <span className="brand-sub">{t.brandTag}</span>
       </div>
 
@@ -72,22 +66,12 @@ export function TopBar({
         </span>
         <button
           type="button"
-          className="pill-btn"
-          onClick={onToggleLanguage}
-          aria-label={t.toggleLang}
-          title={t.toggleLang}
-        >
-          <Languages size={14} />
-          <span>{language === 'en' ? 'EN' : 'हिं'}</span>
-        </button>
-        <button
-          type="button"
           className="icon-btn"
-          onClick={onToggleTheme}
-          aria-label={t.toggleTheme}
-          title={t.toggleTheme}
+          onClick={onOpenSettings}
+          aria-label={t.settingsTitle}
+          title={t.settingsTitle}
         >
-          {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
+          <Settings size={16} />
         </button>
       </div>
     </header>

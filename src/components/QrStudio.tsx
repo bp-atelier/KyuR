@@ -5,6 +5,7 @@ import type { PayloadState, QrStyleConfig, StudioTab } from '../types/kyur';
 import { evaluateScannability } from '../utils/contrast';
 import { buildPayloadString } from '../utils/payloads';
 import { buildQrMatrix, type QrMatrixData } from '../utils/qrMatrix';
+import type { SelfTestResult } from '../utils/scanner';
 import { QrPreview } from './QrPreview';
 import { ColorsTab } from './studio/ColorsTab';
 import { ContentTab } from './studio/ContentTab';
@@ -17,7 +18,12 @@ interface QrStudioProps {
   style: QrStyleConfig;
   onStyleChange: (patch: Partial<QrStyleConfig>) => void;
   onSavePreset?: (name: string) => void;
-  onSelfTest?: (matrix: QrMatrixData, style: QrStyleConfig) => Promise<boolean>;
+  onSelfTest?: (
+    matrix: QrMatrixData,
+    style: QrStyleConfig,
+    expectedText: string,
+    minContrast: number
+  ) => Promise<SelfTestResult>;
   t: Dict;
 }
 
@@ -72,6 +78,7 @@ export function QrStudio({
         matrix={matrix}
         style={style}
         report={report}
+        expectedText={payloadString}
         errorMessage={errorMessage}
         onSelfTest={onSelfTest}
         t={t}

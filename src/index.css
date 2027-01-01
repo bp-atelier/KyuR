@@ -106,6 +106,17 @@ a:focus-visible {
   flex-direction: column;
 }
 
+.app-shell.mode-scan-lock {
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.app-shell.mode-scan-lock .main-content {
+  min-height: 0;
+  overflow: hidden;
+}
+
 /* Top Bar */
 .topbar {
   position: sticky;
@@ -689,23 +700,25 @@ a:focus-visible {
   gap: 8px;
 }
 
-/* Scanner View */
+/* Scanner View — locked to viewport on mobile to prevent stray scroll/shift */
 .scanner-page {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 12px 14px 32px;
-  gap: 12px;
+  padding: 10px 14px max(12px, env(safe-area-inset-bottom));
+  gap: 10px;
   width: 100%;
   max-width: 720px;
   margin: 0 auto;
+  overflow: hidden;
 }
 
 .scanner-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 5;
-  max-height: 68dvh;
+  flex: 1;
+  min-height: 0;
   border-radius: var(--radius-lg);
   overflow: hidden;
   background: #020617;
@@ -1006,6 +1019,182 @@ a:focus-visible {
 .preset-swatch {
   height: 10px;
   border-radius: 999px;
+}
+
+/* Settings & Tip Modals (compact, scrollbar-free on laptop & mobile) */
+.settings-card {
+  max-width: 440px;
+  max-height: calc(100dvh - 24px);
+  padding: 16px;
+  gap: 12px;
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.settings-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.settings-divider {
+  height: 1px;
+  background: var(--border);
+  width: 100%;
+}
+
+.about-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.tip-card {
+  max-width: 400px;
+  max-height: calc(100dvh - 24px);
+  padding: 14px 16px;
+  gap: 9px;
+}
+
+.tip-kicker {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.tip-intro {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.38;
+  color: var(--text-secondary);
+}
+
+.tip-qr-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  border: 1px solid var(--border);
+  align-self: center;
+}
+
+.tip-qr-img {
+  width: clamp(128px, 21vh, 160px);
+  height: clamp(128px, 21vh, 160px);
+  object-fit: contain;
+  display: block;
+}
+
+.tip-apps {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #475569;
+  letter-spacing: 0.01em;
+}
+
+.tip-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+.tip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+}
+
+.tip-val {
+  font-weight: 600;
+  color: var(--text);
+  text-align: right;
+}
+
+.tip-upi-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tip-mono {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.tip-copy-btn {
+  height: 24px;
+  padding: 0 7px;
+  font-size: 0.7rem;
+}
+
+.tip-copy-btn.is-copied {
+  background: var(--safe-soft);
+  border-color: var(--safe-border);
+  color: var(--safe);
+}
+
+.tip-hint {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.38;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.tip-bmac-btn {
+  width: 100%;
+  text-decoration: none;
+  height: 36px;
+}
+
+.tip-closing {
+  margin: 0;
+  font-size: 0.72rem;
+  text-align: center;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+@media (max-width: 390px) {
+  .topbar {
+    padding: 0 10px;
+    gap: 6px;
+  }
+
+  .brand-title {
+    display: none;
+  }
+
+  .mode-btn {
+    padding: 5px 8px;
+    font-size: 0.76rem;
+  }
 }
 
 /* Desktop Breakpoint */
