@@ -1,0 +1,36 @@
+{
+  "slug": "kyur",
+  "name": {
+    "en": "KyuR",
+    "hi": "KyuR"
+  },
+  "version": "v1.0.0",
+  "badge": {
+    "en": "New",
+    "hi": "नया"
+  },
+  "tags": ["Offline-First", "Utilities", "Privacy", "QR Code", "Design", "Scanner", "UPI"],
+  "shortDesc": {
+    "en": "Offline QR studio & safe scanner. Custom shapes, presets, logos, Self-Test with Quick-Fix, and zero tracking.",
+    "hi": "ऑफ़लाइन QR स्टूडियो और सेफ़ स्कैनर। कस्टम शेप्स, प्रीसेट्स, लोगो, Self-Test और ज़ीरो ट्रैकिंग।"
+  },
+  "releaseNotes": [
+    {
+      "version": "v1.0.0",
+      "date": "2027-01-01",
+      "notes": {
+        "en": "Initial public launch with 18 curated presets, custom shapes & finder eyes, Self-Test with one-click Quick-Fix, View First offline scanner, and English/Hindi UI.",
+        "hi": "पहला पब्लिक लॉन्च: 18 क्यूरेटेड प्रीसेट्स, कस्टम शेप्स व फ़ाइंडर आईज़, Self-Test और वन-क्लिक Quick-Fix, View First ऑफ़लाइन स्कैनर, और English/Hindi UI।"
+      }
+    }
+  ],
+  "reviews": [
+    {
+      "text": {
+        "en": "Designed a UPI QR with my own colors, ran Self-Test, got a clean SVG, and never made an account.",
+        "hi": "बिना किसी अकाउंट के अपने कलर में UPI QR बनाया, Self-Test पास किया, और साफ़ SVG निकाल लिया।"
+      },
+      "author": "BP Atelier"
+    }
+  ]
+}
