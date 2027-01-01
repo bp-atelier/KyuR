@@ -193,7 +193,8 @@ function downscaleCanvas(src: HTMLCanvasElement, size: number): HTMLCanvasElemen
 export async function runQrSelfTest(
   canvas: HTMLCanvasElement,
   expectedText: string,
-  minContrast: number
+  minContrast: number,
+  moduleCount?: number
 ): Promise<SelfTestResult> {
   // 1. Real-world cameras struggle heavily below ~2.2:1 contrast even if a lossless bitmap decodes
   if (minContrast < 2.2) {
@@ -218,11 +219,13 @@ export async function runQrSelfTest(
     return { ok: false, reason: 'mismatch', decoded: fullCode.data };
   }
 
-  // 3. Downscaled pass (240px) to catch overly thin dots, tiny modules, or fragile logos
-  const smallCanvas = downscaleCanvas(canvas, 240);
+  // 3. Downscaled pass to catch overly thin dots, tiny modules, or fragile logos.
+  // Scale proportionally for dense matrices so valid dense QRs aren't unfairly blurred out.
+  const simSize = moduleCount ? Math.min(360, Math.max(240, moduleCount * 6)) : 240;
+  const smallCanvas = downscaleCanvas(canvas, simSize);
   const smallCtx = smallCanvas.getContext('2d', { willReadFrequently: true });
   if (smallCtx) {
-    const smallData = smallCtx.getImageData(0, 0, 240, 240);
+    const smallData = smallCtx.getImageData(0, 0, simSize, simSize);
     const smallCode = jsQR(smallData.data, smallData.width, smallData.height, {
       inversionAttempts: 'attemptBoth',
     });

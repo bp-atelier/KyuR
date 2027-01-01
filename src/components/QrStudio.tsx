@@ -93,6 +93,7 @@ export function QrStudio({
         expectedText={payloadString}
         errorMessage={errorMessage}
         onSelfTest={onSelfTest}
+        onApplyQuickFix={onStyleChange}
         t={t}
       />
 

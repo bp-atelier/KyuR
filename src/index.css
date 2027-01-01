@@ -439,6 +439,42 @@ a:focus-visible {
   color: var(--danger);
 }
 
+.quick-fix-box {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  font-size: 0.76rem;
+  line-height: 1.38;
+}
+
+.quick-fix-box.is-warn {
+  background: var(--warn-soft);
+  border-color: var(--warn-border);
+}
+
+.quick-fix-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text);
+}
+
+.quick-fix-preserve {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.quick-fix-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 /* Studio Controls Pane */
 .studio-controls-pane {
   flex: 1;

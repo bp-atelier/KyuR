@@ -244,7 +244,7 @@ export default function App() {
         512,
         s.bgTransparent ? '#ffffff' : undefined
       );
-      return runQrSelfTest(canvas, expectedText, minContrast);
+      return runQrSelfTest(canvas, expectedText, minContrast, matrix.size);
     },
     []
   );

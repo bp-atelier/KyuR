@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -7,10 +7,12 @@ import {
   FileCode2,
   ScanSearch,
   ShieldAlert,
+  Wand2,
 } from 'lucide-react';
 import type { Dict } from '../i18n';
 import type { QrStyleConfig, ScannabilityReport } from '../types/kyur';
 import type { QrMatrixData } from '../utils/qrMatrix';
+import { findQuickFix, type QuickFixChange, type QuickFixSuggestion } from '../utils/qrQuickFix';
 import { buildQrSvg } from '../utils/qrRenderer';
 import { copyQrPngToClipboard, downloadPng, downloadSvg } from '../utils/qrExport';
 import type { SelfTestResult } from '../utils/scanner';
@@ -27,6 +29,7 @@ interface QrPreviewProps {
     expectedText: string,
     minContrast: number
   ) => Promise<SelfTestResult>;
+  onApplyQuickFix?: (patch: Partial<QrStyleConfig>) => void;
   t: Dict;
 }
 
@@ -37,11 +40,20 @@ export function QrPreview({
   expectedText,
   errorMessage,
   onSelfTest,
+  onApplyQuickFix,
   t,
 }: QrPreviewProps) {
   const [pngSize, setPngSize] = useState<512 | 1024 | 2048>(1024);
   const [feedback, setFeedback] = useState<{ text: string; isError?: boolean } | null>(null);
   const [testing, setTesting] = useState(false);
+  const [quickFix, setQuickFix] = useState<QuickFixSuggestion | null>(null);
+  const [noAutoFix, setNoAutoFix] = useState(false);
+
+  // Clear stale quick-fix prompt whenever the user edits the QR style or payload
+  useEffect(() => {
+    setQuickFix(null);
+    setNoAutoFix(false);
+  }, [style, expectedText]);
 
   const svgMarkup = useMemo(() => {
     if (!matrix) return '';
@@ -77,9 +89,30 @@ export function QrPreview({
     }
   };
 
+  const changeLabel = (c: QuickFixChange): string => {
+    switch (c) {
+      case 'margin':
+        return t.quickFixMargin;
+      case 'size':
+        return t.quickFixSize;
+      case 'length':
+        return t.quickFixLength;
+      case 'density':
+        return t.quickFixDensity;
+      case 'colors':
+        return t.quickFixColors;
+      case 'ecc':
+        return t.quickFixEcc;
+      case 'logo':
+        return t.quickFixLogo;
+    }
+  };
+
   const handleSelfTest = async () => {
     if (!matrix || !onSelfTest || !expectedText) return;
     setTesting(true);
+    setQuickFix(null);
+    setNoAutoFix(false);
     try {
       const res = await onSelfTest(
         matrix,
@@ -89,20 +122,39 @@ export function QrPreview({
       );
       if (res.ok) {
         showTempFeedback(t.selfTestPass, false);
-      } else if (res.reason === 'contrast') {
-        showTempFeedback(t.selfTestFailContrast, true);
-      } else if (res.reason === 'camera-blur') {
-        showTempFeedback(t.selfTestFailBlur, true);
-      } else if (res.reason === 'mismatch') {
-        showTempFeedback(t.selfTestFailMismatch, true);
       } else {
-        showTempFeedback(t.selfTestFail, true);
+        if (res.reason === 'contrast') {
+          showTempFeedback(t.selfTestFailContrast, true);
+        } else if (res.reason === 'camera-blur') {
+          showTempFeedback(t.selfTestFailBlur, true);
+        } else if (res.reason === 'mismatch') {
+          showTempFeedback(t.selfTestFailMismatch, true);
+        } else {
+          showTempFeedback(t.selfTestFail, true);
+        }
+
+        if (onApplyQuickFix) {
+          const fix = await findQuickFix(matrix, style, expectedText);
+          if (fix) {
+            setQuickFix(fix);
+          } else {
+            setNoAutoFix(true);
+          }
+        }
       }
     } catch {
       showTempFeedback(t.selfTestFail, true);
     } finally {
       setTesting(false);
     }
+  };
+
+  const handleApplyFix = () => {
+    if (!quickFix || !onApplyQuickFix) return;
+    onApplyQuickFix(quickFix.patch);
+    setQuickFix(null);
+    setNoAutoFix(false);
+    showTempFeedback(t.quickFixApplied, false);
   };
 
   const statusText =
@@ -197,6 +249,39 @@ export function QrPreview({
           )}
         </div>
       </div>
+
+      {quickFix && (
+        <div className="quick-fix-box" role="alert">
+          <div className="quick-fix-copy">
+            <strong>{t.quickFixTitle}</strong>
+            <span>
+              {t.quickFixAdjusts}: {quickFix.changes.map(changeLabel).join(' · ')}
+            </span>
+            <span className="quick-fix-preserve">{t.quickFixPreserved}</span>
+          </div>
+          <div className="quick-fix-actions">
+            <button type="button" className="btn btn-primary btn-sm" onClick={handleApplyFix}>
+              <Wand2 size={13} />
+              <span>{t.quickFixApply}</span>
+            </button>
+            <button type="button" className="btn btn-sm" onClick={() => setQuickFix(null)}>
+              {t.close}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {noAutoFix && (
+        <div className="quick-fix-box is-warn" role="status">
+          <div className="quick-fix-copy">
+            <strong>{t.quickFixManualTitle}</strong>
+            <span>{t.quickFixManualHint}</span>
+          </div>
+          <button type="button" className="btn btn-sm" onClick={() => setNoAutoFix(false)}>
+            {t.close}
+          </button>
+        </div>
+      )}
 
       {report && report.issues.length > 0 && (
         <div className="contrast-meta" style={{ width: '100%' }}>
